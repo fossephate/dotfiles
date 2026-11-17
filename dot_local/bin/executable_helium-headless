@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Run Helium headless on a private copy of the everyday Helium profile, so it is
+# signed in to everything Helium is, with the DevTools protocol on 127.0.0.1:<port>.
+# The copy is refreshed from the real profile on every launch.
+#
+# Usage: helium-headless [port]   (default 9222)
+set -euo pipefail
+
+port="${1:-9222}"
+src="$HOME/Library/Application Support/net.imput.helium"
+root="$HOME/.cache/helium-headless"
+dst="$root/profile"
+
+mkdir -p "$dst"
+chmod 700 "$root" "$dst"
+
+rsync -a --delete \
+  --exclude 'Singleton*' \
+  --exclude 'Cache/' --exclude 'Code Cache/' --exclude 'GPUCache/' \
+  --exclude 'GraphiteDawnCache/' --exclude 'GPUPersistentCache/' \
+  --exclude 'DawnGraphiteCache/' --exclude 'DawnWebGPUCache/' \
+  --exclude 'Service Worker/CacheStorage/' --exclude 'Shared Dictionary/' \
+  --exclude 'Crashpad/' --exclude 'BrowserMetrics*' \
+  "$src/" "$dst/"
+
+exec /Applications/Helium.app/Contents/MacOS/Helium \
+  --headless \
+  --user-data-dir="$dst" \
+  --remote-debugging-port="$port" \
+  --no-first-run \
+  --no-default-browser-check \
+  --window-size=1280,800
