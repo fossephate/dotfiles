@@ -5,7 +5,3 @@
 # Browser tasks
 
 - When a task needs a browser, use the `helium-headless` skill: headless Helium driven by Playwright or Puppeteer, signed in to everything the user's Helium is.
-
-<!-- OPENPETS:IMPORT:START -->
-@~/.claude/openpets.md
-<!-- OPENPETS:IMPORT:END -->
