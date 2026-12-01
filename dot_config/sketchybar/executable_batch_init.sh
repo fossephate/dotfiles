@@ -29,19 +29,7 @@ generate_left_side_args() {
     # - TARGET_WORKSPACE: The ID of the workspace that is being moved
     all_args+=( --add event change-workspace-monitor)
     
-    # Generate workspace arguments
-    local all_workspace_data=$(aerospace list-windows --monitor all --format "%{workspace}|%{app-name}")
-    local focused_workspace=$(aerospace list-workspaces --focused)
-    local active_workspaces=$(extract_unique_workspaces "$all_workspace_data")
-    active_workspaces=$(include_focused_workspace "$active_workspaces" "$focused_workspace")
-    
-    for workspace_id in $active_workspaces; do
-        if [[ -n "$workspace_id" ]]; then
-            while IFS= read -r arg; do
-                all_args+=("$arg")
-            done <<< "$(generate_workspace_args "$workspace_id")"
-        fi
-    done
+    # Reconciliation creates workspace items after the separator exists.
     
     # Add workspace separator
     all_args+=(
@@ -53,12 +41,15 @@ generate_left_side_args() {
         label.drawing=off
         background.drawing=off
         script="$CONFIG_DIR/plugins/aerospace_windows.sh"
+        update_freq=3
+        updates=on
         display="active"
         --subscribe workspace_separator space_windows_change
         --subscribe workspace_separator front_app_switched
         --subscribe workspace_separator aerospace_workspace_change
         --subscribe workspace_separator change-window-workspace
         --subscribe workspace_separator change-workspace-monitor
+        --subscribe workspace_separator display_change system_woke
     )
     
     # Add front_app using new pattern
@@ -73,10 +64,10 @@ generate_right_side_args() {
     local all_args=()
     
     # All right-side items using new pattern
-    source "$CONFIG_DIR/items/calendar.sh"
+    [[ ! -f "$CONFIG_DIR/items/calendar.sh" ]] || source "$CONFIG_DIR/items/calendar.sh"
     all_args+=("${bar_item_calendar[@]}")
     
-    source "$CONFIG_DIR/items/volume.sh"
+    [[ ! -f "$CONFIG_DIR/items/volume.sh" ]] || source "$CONFIG_DIR/items/volume.sh"
     all_args+=("${bar_item_volume[@]}")
     
     source "$CONFIG_DIR/items/battery.sh"

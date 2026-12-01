@@ -136,7 +136,10 @@ create_workspace() {
     fi
 
     # Generate and execute args
-    local args=($(generate_workspace_args "$sid" "$position_before"))
+    local args=() arg
+    while IFS= read -r arg; do
+      args+=("$arg")
+    done <<< "$(generate_workspace_args "$sid" "$position_before")"
     sketchybar "${args[@]}"
 }
 sort_alphanumeric() {
@@ -384,5 +387,50 @@ set_workspace_focused() {
   sketchybar --set workspace."$1" \
                    drawing=on \
                    "${workspace_active_style[@]}"
+}
+
+# Reconcile all workspaces, including automatic moves and background launches.
+sync_aerospace_workspaces() {
+  local workspace_data window_data bar_data existing sid monitor focused visible
+  local ws app drawing icons click_command
+  local args=() apps=()
+  workspace_data=$(aerospace list-workspaces --all --format '%{workspace}|%{monitor-appkit-nsscreen-screens-id}|%{workspace-is-focused}|%{workspace-is-visible}') || return
+  window_data=$(aerospace list-windows --all --format '%{workspace}|%{app-name}') || return
+  bar_data=$(sketchybar --query bar) || return
+  existing=$(printf '%s' "$bar_data" | jq -er '.items | join("\n")') || return
+  while IFS='|' read -r sid monitor focused visible; do
+    [[ -n "$sid" && "$monitor" =~ ^[0-9]+$ ]] || continue
+    apps=()
+    while IFS='|' read -r ws app; do
+      [[ "$ws" == "$sid" && -n "$app" ]] && apps+=("$app")
+    done <<< "$window_data"
+    drawing=off
+    icons=' —'
+    if (( ${#apps[@]} )); then
+      drawing=on
+      icons=$("$CONFIG_DIR/plugins/icon_map_fn_batched.sh" "${apps[@]}")
+    elif [[ "$focused" == true || "$visible" == true ]]; then
+      drawing=on
+    fi
+    if ! printf '%s\n' "$existing" | grep -Fxq "workspace.$sid"; then
+      printf -v click_command 'aerospace workspace %q' "$sid"
+      args+=(--add item "workspace.$sid" left --set "workspace.$sid"
+             "${workspace_base_style[@]}" "icon=$sid" "click_script=$click_command")
+    fi
+    args+=(--set "workspace.$sid" "drawing=$drawing" "display=$monitor" "label=$icons")
+    if [[ "$focused" == true ]]; then
+      args+=("${workspace_active_style[@]}")
+    else
+      args+=("${workspace_inactive_style[@]}")
+    fi
+    args+=(--move "workspace.$sid" before workspace_separator)
+  done <<< "$(printf '%s\n' "$workspace_data" | LC_ALL=C sort)"
+  while IFS= read -r ws; do
+    [[ "$ws" == workspace.* ]] || continue
+    if ! printf '%s\n' "$workspace_data" | cut -d'|' -f1 | grep -Fxq "${ws#workspace.}"; then
+      args+=(--set "$ws" drawing=off)
+    fi
+  done <<< "$existing"
+  (( ${#args[@]} )) && sketchybar "${args[@]}"
 }
 

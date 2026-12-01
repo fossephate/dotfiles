@@ -2,7 +2,7 @@
 
 # Get current front app for immediate display (blazingly fast!)
 get_current_front_app() {
-    lsappinfo info -only name `lsappinfo front` | cut -d'"' -f4
+    aerospace list-windows --focused --format '%{app-name}' 2>/dev/null | head -n 1
 }
 
 get_current_front_app_icon() {

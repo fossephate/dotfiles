@@ -72,10 +72,7 @@ wait $left_pid $right_pid
 
 # Set focused workspace styling after all items are created
 source $CONFIG_DIR/utils/aerospace.sh
-FOCUSED_WORKSPACE=$(aerospace list-workspaces --focused)
-if [[ -n "$FOCUSED_WORKSPACE" ]]; then
-    set_workspace_focused "$FOCUSED_WORKSPACE"
-fi
+sync_aerospace_workspaces
 
 # -- Handle theme changes --
 sketchybar --add event theme_change AppleInterfaceThemeChangedNotification
