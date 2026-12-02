@@ -64,3 +64,6 @@ command -v hfind >/dev/null && eval "$(hfind init zsh)"
 setopt INC_APPEND_HISTORY
 HISTSIZE=50000
 SAVEHIST=50000
+
+# install brew casks to ~/Applications (no admin rights for /Applications)
+export HOMEBREW_CASK_OPTS="--appdir=$HOME/Applications"
